@@ -855,6 +855,11 @@
           <span class="find-tab__label">All</span>
         </button>
       </ng-template>
+      <!-- 16Ahead's own videos (find.16ahead.com/videos, served by the api like /guides). -->
+      <a class="find-tab" href="/videos" aria-label="Videos" data-cy="find-videos-tab">
+        <span class="find-tab__icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
+        <span class="find-tab__label">Videos</span>
+      </a>
       <button type="button" class="find-tab" [class.find-tab--active]="activeView === 'history'" role="tab" aria-label="Search history" (click)="setView('history')">
         <span class="find-tab__icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i><b class="find-tab__badge" *ngIf="changedWatchCount">{{ changedWatchCount }}</b></span>
         <span class="find-tab__label">History</span>
