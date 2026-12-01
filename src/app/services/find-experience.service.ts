@@ -272,7 +272,8 @@ export interface FindHowToAnswer {
 }
 
 export interface FindHowToVideo {
-  provider: 'youtube';
+  /** 'youtube', or '16ahead' for our own video (find.16ahead.com/videos), played here from mp4. */
+  provider: 'youtube' | '16ahead';
   id: string;
   title: string;
   channel: string;
@@ -281,6 +282,11 @@ export interface FindHowToVideo {
   duration: string;
   thumbUrl: string;
   chapters: { title: string; sec: number }[];
+  /** Our own videos only. */
+  mp4?: string;
+  captions?: string;
+  pageUrl?: string;
+  aspect?: string;
 }
 
 export interface FindHowToVideoSection {
@@ -288,6 +294,8 @@ export interface FindHowToVideoSection {
   /** The chapter (seconds) each step starts at, or null. */
   stepChapters: ( number | null )[];
   moreUrl: string;
+  /** "More 16Ahead videos" when the video is ours. */
+  moreLabel?: string;
 }
 
 /** A team's latest videos (design_handoff_find_team_videos), shown behind curtains in the team's colors. */

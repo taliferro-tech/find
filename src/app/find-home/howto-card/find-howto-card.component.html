@@ -34,7 +34,13 @@
       <!-- The video: thumbnail first, the player only after a tap -->
       <div class="ec-skel hc-video hc-video--skel" *ngIf="video === undefined" aria-hidden="true"></div>
       <ng-container *ngIf="video?.video as v">
-        <div class="hc-video" data-cy="find-howto-video">
+        <div class="hc-video" [class.hc-video--tall]="own && v.aspect === '9:16'" data-cy="find-howto-video">
+          <!-- Ours (find.16ahead.com/videos): plays right here, captions on. -->
+          <video #ownPlayer *ngIf="own; else youtube" class="hc-video__media hc-video__own" [poster]="v.thumbUrl" controls playsinline preload="metadata" (play)="playing = true" data-cy="find-howto-own-video">
+            <source [src]="v.mp4" type="video/mp4" />
+            <track *ngIf="v.captions" kind="captions" srclang="en" label="English" [src]="v.captions" default />
+          </video>
+          <ng-template #youtube>
           <iframe #player *ngIf="embed as url; else poster" class="hc-video__media" [src]="url" [title]="v.title" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
           <ng-template #poster>
             <button type="button" class="hc-video__poster" (click)="playAt(0)" [attr.aria-label]="'Play ' + v.title + ' on YouTube'">
@@ -48,6 +54,7 @@
               </span>
             </button>
           </ng-template>
+          </ng-template>
         </div>
         <p class="hc-video__below">{{ v.title }} · {{ v.channel }}</p>
         <div class="hc-chapters" *ngIf="v.chapters.length" role="group" aria-label="Jump to">
@@ -58,7 +65,8 @@
             </button>
           </div>
         </div>
-        <p class="hc-attrib">{{ v.title }} · {{ v.channel }} · Plays on YouTube</p>
+        <p class="hc-attrib" *ngIf="!own">{{ v.title }} · {{ v.channel }} · Plays on YouTube</p>
+        <p class="hc-attrib" *ngIf="own">16Ahead video · <a [href]="v.pageUrl" data-cy="find-howto-own-page">Watch the full video and steps</a></p>
       </ng-container>
       <!-- No video: the steps sit under the summary. -->
       <ng-container *ngIf="noVideo"><ng-container *ngTemplateOutlet="stepsBlock"></ng-container></ng-container>
@@ -80,7 +88,7 @@
       </section>
 
       <a class="hc-more-videos" *ngIf="moreUrl" [href]="moreUrl" target="_blank" rel="noopener noreferrer">
-        <i class="fa-brands fa-youtube" aria-hidden="true"></i> {{ moreLabel }} <span aria-hidden="true">↗</span>
+        <i [class]="own ? 'fa-solid fa-circle-play' : 'fa-brands fa-youtube'" aria-hidden="true"></i> {{ moreLabel }} <span aria-hidden="true">↗</span>
       </a>
     </div>
   </div>

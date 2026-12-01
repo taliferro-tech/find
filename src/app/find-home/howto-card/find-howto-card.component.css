@@ -457,3 +457,7 @@
     transition: none;
   }
 }
+
+/* Our own video (find.16ahead.com/videos), played in place. */
+.hc-video__own { background: #000; object-fit: contain; }
+.hc-video--tall { aspect-ratio: 9 / 16; max-height: 70vh; margin: 0 auto; }
