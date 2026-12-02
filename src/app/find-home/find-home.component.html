@@ -86,12 +86,20 @@
         }
       </ng-container>
       <ng-template #wordCard>
-      <ng-container *ngIf="entity.type === 'word'; else teamCard">
+      <ng-container *ngIf="entity.type === 'word'; else guideCard">
         <!-- Loaded when first needed, to keep it out of the first download. -->
         @defer (on immediate) {
           <app-find-word-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()" (search)="searchFromCard($event)"></app-find-word-card>
         }
       </ng-container>
+      <ng-template #guideCard>
+      <!-- A city and category with a published guide ("gifts seattle"): the guide leads, results one tap away. -->
+      <ng-container *ngIf="entity.type === 'guide'; else teamCard">
+        @defer (on immediate) {
+          <app-find-guide-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()" (search)="searchFromCard($event)"></app-find-guide-card>
+        }
+      </ng-container>
+      </ng-template>
       <ng-template #teamCard>
       <ng-container *ngIf="entity.type === 'sports'; else businessCard">
         <app-find-entity-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()"></app-find-entity-card>
