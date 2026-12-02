@@ -26,6 +26,7 @@ import { FindShopCardComponent } from './shop-card/find-shop-card.component';
 import { FindGameCardComponent } from './game-card/find-game-card.component';
 import { FindPlacePageComponent } from './place-page/find-place-page.component';
 import { FindWordCardComponent } from './word-card/find-word-card.component';
+import { FindGuideCardComponent } from './guide-card/find-guide-card.component';
 import { FindHowToCardComponent } from './howto-card/find-howto-card.component';
 import { FindTeamVideosComponent } from './team-videos/find-team-videos.component';
 import { rememberShareLink } from './share-link';
@@ -80,7 +81,7 @@ interface FindAnswerImage { url: string; image: string; site: string; title: str
 @Component( {
   selector: 'app-find-home',
   standalone: true,
-  imports: [ FindGameCardComponent, FindPlacePageComponent, FindEntityCardComponent, FindBusinessCardComponent, FindShopCardComponent, FindWordCardComponent, FindHowToCardComponent, FindTeamVideosComponent, FindRegionCardComponent, FindMediaCardComponent, FindMusicCardComponent, FindCompanyCardComponent, MarketStripComponent, AlsoFromUsComponent, CommonModule, FormsModule, RouterModule, FindSwipeDirective, PlatformMenuComponent, AwardBadgeComponent, FindWelcomeComponent, FindDailyComponent, FindCrewsComponent],
+  imports: [ FindGameCardComponent, FindPlacePageComponent, FindEntityCardComponent, FindBusinessCardComponent, FindShopCardComponent, FindWordCardComponent, FindGuideCardComponent, FindHowToCardComponent, FindTeamVideosComponent, FindRegionCardComponent, FindMediaCardComponent, FindMusicCardComponent, FindCompanyCardComponent, MarketStripComponent, AlsoFromUsComponent, CommonModule, FormsModule, RouterModule, FindSwipeDirective, PlatformMenuComponent, AwardBadgeComponent, FindWelcomeComponent, FindDailyComponent, FindCrewsComponent],
   templateUrl: './find-home.component.html',
   styleUrls: ['./find-home.component.css', './find-home.grid.css', './find-home.features.css', './find-home.score.css'],
   // The prerendered "/" always contains the home screen, but a `?query=` or
@@ -2410,6 +2411,7 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
 
   get entityFooterNote (): string {
     if ( this.entity?.type === 'word' ) return 'Definitions from Wiktionary · CC BY-SA';
+    if ( this.entity?.type === 'guide' ) return 'A 16Ahead guide to independent shops · reviewed by our team';
     if ( this.entity?.type === 'sports' ) return 'Scores and stats from ESPN';
     if ( this.entity?.type === 'game' ) return 'Schedule, scores and stats from ESPN';
     if ( this.entity?.type === 'shop' ) return 'Products and prices from 16Ahead Store';
