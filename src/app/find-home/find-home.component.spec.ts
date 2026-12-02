@@ -621,7 +621,7 @@ describe('FindHomeComponent', () => {
           contacts: [
             { kind: 'call', label: 'Call', value: '(425) 790-9986', url: 'tel:+14257909986' },
             { kind: 'email', label: 'Email', value: 'info@taliferro.tech', url: 'mailto:info@taliferro.tech?subject=Consultation' },
-            { kind: 'directions', label: 'Directions', value: '1424 11th Ave, Seattle', url: 'https://www.google.com/maps/search/?api=1&query=x' },
+            { kind: 'directions', label: 'Directions', value: '400 Broad St, Seattle', url: 'https://www.google.com/maps/search/?api=1&query=x' },
           ],
         },
         tiles: [ { label: 'Founded', value: '2022', sub: 'Seattle, WA' } ],
