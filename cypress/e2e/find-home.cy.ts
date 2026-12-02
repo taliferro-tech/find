@@ -301,6 +301,19 @@ describe( 'Find home - buttons and navigation', () => {
     cy.get( '[data-cy="find-company-news"]' ).should( 'not.exist' );
   } );
 
+  it( 'asks for an optional comment after a rating and adds it to that rating', () => {
+    cy.intercept( 'POST', '**/find/feedback', ( req ) => {
+      req.reply( req.body.feedbackId ? { success: true, id: req.body.feedbackId } : { success: true, id: 'Fb123456789012' } );
+    } ).as( 'feedback' );
+    runSearch( 'kitchenaid water filter', entityResponse( 'kitchenaid water filter' ) );
+    cy.contains( '.find-footer__pill', 'Poor' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'include', { rating: 'poor', query: 'kitchenaid water filter' } );
+    cy.get( '[data-cy="find-feedback-comment"]' ).should( 'be.visible' ).find( 'input' ).type( 'The picture disappeared' );
+    cy.get( '[data-cy="find-feedback-comment"] button' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'deep.equal', { feedbackId: 'Fb123456789012', comment: 'The picture disappeared' } );
+    cy.get( '.find-footer' ).should( 'contain', 'Thanks for the feedback.' );
+  } );
+
   it( 'leads a city and category search with its guide, and a shop searches it in Find', () => {
     const shop = ( name: string ) => ( { name, city: 'Seattle', domain: `${ name.toLowerCase() }.com`, url: `https://${ name.toLowerCase() }.com`, imageUrl: null, summary: `${ name } sells gifts.` } );
     cy.intercept( 'POST', '**/find/entity', { entity: { type: 'guide', label: '16Ahead guide', id: '/guides/seattle-wa/gifts', name: 'Independent gift shops in Seattle, Washington', logoUrl: null } } ).as( 'entity' );
