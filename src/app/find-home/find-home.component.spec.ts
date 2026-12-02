@@ -262,6 +262,15 @@ describe('FindHomeComponent', () => {
     expect( component.isImageBroken( url ) ).toBeTrue();
   });
 
+  it('a logo-sized picture is dropped from the big photo slot (2026-12-02)', () => {
+    const url = 'https://eastseattlepartners.com/wp-content/themes/esp/images/east-seattle-partners.png';
+    const photo = 'https://images.example.com/team.jpg';
+    component.onHeroLoad( { target: { naturalWidth: 1200, naturalHeight: 630 } } as unknown as Event, photo );
+    expect( component.isImageBroken( photo ) ).toBeFalse();
+    component.onHeroLoad( { target: { naturalWidth: 237, naturalHeight: 48 } } as unknown as Event, url );
+    expect( component.isImageBroken( url ) ).toBeTrue();
+  });
+
   it('a web address inside a summary stays on one line (2026-11-01)', () => {
     const summary = 'AETHER Apparel is a brand that offers high-quality clothing and accessories designed for outdoor adventures and everyday wear. Their collections include insulated and non-insulated jackets, mid and base layers, and a variety of apparel for both men and women. You can explore their latest offerings and shop directly on their website at https://aetherapparel.com/. New styles arrive every season.';
     const html = component.formatRichText(summary);

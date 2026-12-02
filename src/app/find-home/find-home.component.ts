@@ -1630,6 +1630,19 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     if ( image && image.naturalWidth > 0 && image.naturalWidth <= 2 && image.naturalHeight <= 2 ) this.onImageError( url );
   }
 
+  /**
+   * The big photo slot needs a photo. A logo-sized picture (eastseattlepartners.com's
+   * 237x48 white logo, 2026-12-02) stretched into it is a blur, so it's dropped
+   * and the result shows the thumbnail or text-only layout instead.
+   */
+  onHeroLoad ( event: Event, url: string | null | undefined ): void {
+    const image = event.target as HTMLImageElement | null;
+    const width = image?.naturalWidth || 0;
+    const height = image?.naturalHeight || 0;
+    if ( width > 0 && ( width < 320 || height < 160 || width / Math.max( height, 1 ) > 4 ) ) this.onImageError( url );
+    else this.onImageLoad( event, url );
+  }
+
   /** What a running search is doing, from the backend's own progress messages. */
   get searchStageText (): string {
     if ( this.searchStage === 'checking' && this.checkingPageCount > 0 ) {
