@@ -14,6 +14,17 @@ echo "Running Find production hosting deploy"
 echo "Firebase project context: taliferrotech"
 firebase use taliferrotech
 
+# The tests start Find on localhost:4200, but if something is already there
+# they test that instead (an Outreach dev server failed all 19, 2026-12-02).
+if lsof -nP -iTCP:4200 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "" >&2
+  echo "Port 4200 is already in use by another app, so the tests can't start Find there:" >&2
+  lsof -nP -iTCP:4200 -sTCP:LISTEN >&2 || true
+  echo "" >&2
+  echo "Stop that app (Ctrl+C in its terminal, or quit it) and run ./deploy.sh again." >&2
+  exit 1
+fi
+
 echo "Running unit tests..."
 npm run test:ci
 
