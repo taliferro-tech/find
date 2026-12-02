@@ -314,7 +314,7 @@
         <ng-template #mediaView>
           <div class="find-media" [ngClass]="'find-media--' + imageState" [class.find-media--headline]="isHeadlineMode" [class.find-media--movie]="isMovieMode">
             <a class="find-media__hero" *ngIf="imageState === 'own'" [attr.href]="currentCard?.url || null" target="_blank" rel="noopener">
-              <img [src]="currentOwnImage" [alt]="isMovieMode ? (movieRatings?.title || '') : currentQuestionTitle" (load)="onImageLoad($event, currentOwnImage)" (error)="onImageError(currentOwnImage)" />
+              <img [src]="currentOwnImage" [alt]="isMovieMode ? (movieRatings?.title || '') : currentQuestionTitle" (load)="onHeroLoad($event, currentOwnImage)" (error)="onImageError(currentOwnImage)" />
             </a>
             <img class="find-media__thumb" *ngIf="imageState === 'fallback'" [src]="currentFallbackImage" alt="" (load)="onImageLoad($event, currentFallbackImage)" (error)="onImageError(currentFallbackImage)" />
             <div class="find-media__content">
