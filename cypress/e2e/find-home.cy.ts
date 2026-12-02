@@ -314,6 +314,27 @@ describe( 'Find home - buttons and navigation', () => {
     cy.get( '.find-footer' ).should( 'contain', 'Thanks for the feedback.' );
   } );
 
+  it( 'leads a city and category search with its guide, and a shop searches it in Find', () => {
+    const shop = ( name: string ) => ( { name, city: 'Seattle', domain: `${ name.toLowerCase() }.com`, url: `https://${ name.toLowerCase() }.com`, imageUrl: null, summary: `${ name } sells gifts.` } );
+    cy.intercept( 'POST', '**/find/entity', { entity: { type: 'guide', label: '16Ahead guide', id: '/guides/seattle-wa/gifts', name: 'Independent gift shops in Seattle, Washington', logoUrl: null } } ).as( 'entity' );
+    cy.intercept( 'POST', '**/find/entity/section', ( req ) => {
+      req.reply( req.body.section !== 'guide' ? { data: null } : { data: {
+        path: '/guides/seattle-wa/gifts', url: 'https://find.16ahead.com/guides/seattle-wa/gifts', title: 'Independent gift shops in Seattle, Washington',
+        city: 'Seattle', state: 'Washington', category: 'Gifts', kind: 'shop', emoji: '🎁', colors: { background: '#fde8ef', ink: '#a3264f', end: '#fbd3e1' },
+        count: 8, countLabel: '8 shops', intro: 'Seattle gift shops our team picked.', reviewed: 'November 6, 2026', addShopUrl: 'https://16ahead.store/sell',
+        shops: [ 'Alair', 'Fireworks', 'Kobo', 'Ugly', 'Zoo', 'Glasshouse', 'Milagros', 'Yube' ].map( shop ),
+      } } );
+    } );
+    runSearch( 'gifts seattle', entityResponse( 'gifts seattle' ) );
+    cy.get( '[data-cy="find-entity-card"]' ).should( 'contain', 'Independent gift shops in Seattle, Washington' ).and( 'contain', 'Seattle gift shops our team picked.' );
+    cy.get( '[data-cy="find-guide-shops"] li' ).should( 'have.length', 6 );
+    cy.get( '[data-cy="find-guide-open"]' ).should( 'have.attr', 'href', '/guides/seattle-wa/gifts' ).and( 'contain', '2 more' );
+    cy.get( '[data-cy="find-entity-more"]' ).should( 'contain', 'More results for “gifts seattle”' );
+    stubSearch( entityResponse( 'Fireworks Seattle' ) );
+    cy.get( '[data-cy="find-guide-shops"] li' ).eq( 1 ).find( '.gc-shop__main' ).click();
+    cy.wait( '@search' ).its( 'request.body.query' ).should( 'eq', 'Fireworks Seattle' );
+  } );
+
   it( 'shares a short link to the current result from the Share tab', () => {
     cy.intercept( 'POST', '**/find/share', { success: true, id: 'AbCdEfGhIj', url: 'https://find.16ahead.com/s/AbCdEfGhIj' } ).as( 'createShare' );
     runSearch( 'sushi in seattle', entityResponse( 'sushi in seattle' ) );

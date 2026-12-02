@@ -1,0 +1,62 @@
+<section class="gc" data-cy="find-entity-card" [attr.aria-label]="entity.name">
+  <div class="ec-identity">
+    <span class="ec-logo gc-logo" [ngStyle]="logoStyle" aria-hidden="true">
+      <span *ngIf="guide?.emoji; else guideIcon">{{ guide?.emoji }}</span>
+      <ng-template #guideIcon><i class="fa-solid fa-map"></i></ng-template>
+    </span>
+    <div class="ec-identity__text">
+      <div class="ec-chips">
+        <span class="ec-chip ec-chip--violet">16Ahead guide</span>
+        <span class="ec-chip ec-chip--plain" *ngIf="guide?.category">{{ guide?.category }}</span>
+        <span class="ec-chip ec-chip--plain" *ngIf="guide?.countLabel">{{ guide?.countLabel }}</span>
+      </div>
+      <h1 class="ec-name gc-title">{{ guide?.title || entity.name }}</h1>
+      <p class="ec-meta" *ngIf="guide; else metaSkeleton">
+        <span>Independent only</span>
+        <span *ngIf="guide.reviewed">Reviewed {{ guide.reviewed }}</span>
+      </p>
+      <ng-template #metaSkeleton><span class="ec-skel ec-skel--meta" *ngIf="guide === undefined"></span></ng-template>
+    </div>
+  </div>
+
+  <div class="ec-skel gc-loading" *ngIf="guide === undefined"></div>
+  <p class="gc-missing" *ngIf="guide === null">The guide couldn't be loaded here. <a [href]="guideHref">Open the guide</a></p>
+
+  <p class="gc-intro" *ngIf="guide?.intro">{{ guide?.intro }}</p>
+
+  <ul class="gc-shops" *ngIf="shops.length" data-cy="find-guide-shops">
+    <li class="gc-shop" *ngFor="let shop of shops; trackBy: trackByIndex">
+      <button type="button" class="gc-shop__main" (click)="openShop(shop)" [attr.aria-label]="'Find ' + shop.name">
+        <span class="gc-shop__photo">
+          <img *ngIf="shop.imageUrl && !brokenImages.has(shop.domain); else noPhoto" [src]="shop.imageUrl" [alt]="''" loading="lazy" referrerpolicy="no-referrer" (error)="imageFailed(shop)" />
+          <ng-template #noPhoto><span aria-hidden="true">{{ guide?.emoji }}</span></ng-template>
+        </span>
+        <span class="gc-shop__text">
+          <strong class="gc-shop__name">{{ shop.name }}</strong>
+          <span class="gc-shop__summary">{{ shop.summary }}</span>
+        </span>
+      </button>
+      <a class="gc-shop__site" [href]="shop.url" target="_blank" rel="noopener" [attr.aria-label]="shop.name + ' website'">
+        <span>Site</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      </a>
+    </li>
+  </ul>
+
+  <div class="ec-actions" *ngIf="guide">
+    <a class="ec-action ec-action--primary" [href]="guideHref" data-cy="find-guide-open">
+      <i class="fa-solid fa-map" aria-hidden="true"></i>
+      <span class="ec-action__label">{{ moreShops ? 'Open the full guide · ' + moreShops + ' more' : 'Open the full guide' }}</span>
+      <span class="ec-action__short" aria-hidden="true">Full guide</span>
+    </a>
+    <a class="ec-action" *ngIf="guide.addShopUrl" [href]="guide.addShopUrl" target="_blank" rel="noopener">
+      <i class="fa-solid fa-store" aria-hidden="true"></i>
+      <span class="ec-action__label">Add your shop</span>
+      <span class="ec-action__short" aria-hidden="true">Add shop</span>
+    </a>
+  </div>
+
+  <button type="button" class="ec-more" data-cy="find-entity-more" (click)="moreResults.emit()">
+    <span class="ec-more__label">More results for “{{ query }}”</span><span class="ec-more__count" *ngIf="moreCount">· {{ moreCount }}</span>
+    <span class="ec-more__circle" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+  </button>
+</section>
