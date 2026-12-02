@@ -2449,6 +2449,8 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     if ( this.entity?.type === 'game' ) return 'Schedule, scores and stats from ESPN';
     if ( this.entity?.type === 'shop' ) return 'Products and prices from 16Ahead Store';
     if ( this.entity?.type === 'company' || this.entity?.type === 'product' ) return 'Taliferro Tech · first-party listing';
+    // A company Wikidata doesn't know is read from its own website (id "site:<domain>").
+    if ( this.entity?.type === 'corporation' && this.entity.id.startsWith( 'site:' ) ) return `Facts from ${ this.entity.id.slice( 5 ) }, the company's own website`;
     if ( this.entity?.type === 'corporation' ) return 'Facts from Wikidata and the SEC · market data from Yahoo Finance and Nasdaq';
     if ( this.entity?.type === 'item' ) return 'Prices from store pages, which may have changed · scores from the reviewers';
     if ( this.isRegionEntity( this.entity ) ) return 'Facts from Wikidata · weather from Open-Meteo';
