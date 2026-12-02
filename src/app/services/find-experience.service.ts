@@ -202,7 +202,7 @@ export interface FindMovieRatings {
 // team, a store, a restaurant, a local service, a 16Ahead Store shop, or
 // (round 5) a country, US state, city, movie, TV show, artist, album or song,
 // or a word to define ("define serendipity").
-export type FindEntityType = 'game' | 'howto' | 'word' | 'sports' | 'store' | 'restaurant' | 'service' | 'shop' | 'country' | 'state' | 'city' | 'movie' | 'tv' | 'artist' | 'album' | 'song' | 'company' | 'product' | 'corporation' | 'item';
+export type FindEntityType = 'game' | 'howto' | 'word' | 'sports' | 'store' | 'restaurant' | 'service' | 'shop' | 'country' | 'state' | 'city' | 'movie' | 'tv' | 'artist' | 'album' | 'song' | 'company' | 'product' | 'corporation' | 'item' | 'guide';
 export type FindSportsLeague = 'nfl' | 'nba' | 'mlb' | 'college-football' | 'mens-college-basketball';
 
 export interface FindEntity {
@@ -226,10 +226,30 @@ export interface FindEntity {
   tintFgDark?: string | null;
 }
 
-export type FindEntitySection = 'game' | 'photos' | 'reviews' | 'dishes' | 'retail' | 'products' | 'answer' | 'video' | 'word' | 'team' | 'games' | 'leaders' | 'news' | 'summary' | 'place' | 'details' | 'sale' | 'shop' | 'region' | 'local' | 'todo' | 'title' | 'facts' | 'show' | 'apple' | 'overview' | 'market' | 'videos';
+export type FindEntitySection = 'game' | 'photos' | 'reviews' | 'dishes' | 'retail' | 'products' | 'answer' | 'video' | 'word' | 'team' | 'games' | 'leaders' | 'news' | 'summary' | 'place' | 'details' | 'sale' | 'shop' | 'region' | 'local' | 'todo' | 'title' | 'facts' | 'show' | 'apple' | 'overview' | 'market' | 'videos' | 'guide';
 
 /** Every card this app can draw; the backend sends nothing else (newer cards stay off older apps). */
-export const FIND_CARD_TYPES: FindEntityType[] = [ 'game', 'howto', 'word', 'sports', 'store', 'restaurant', 'service', 'shop', 'country', 'state', 'city', 'movie', 'tv', 'artist', 'album', 'song', 'company', 'product', 'corporation', 'item' ];
+export const FIND_CARD_TYPES: FindEntityType[] = [ 'game', 'howto', 'word', 'sports', 'store', 'restaurant', 'service', 'shop', 'country', 'state', 'city', 'movie', 'tv', 'artist', 'album', 'song', 'company', 'product', 'corporation', 'item', 'guide' ];
+
+/** Guide card ("gifts seattle"): the guide itself, the same data as its page (backend findGuidePages guideData). */
+export interface FindGuideShop { name: string; city: string; domain: string; url: string; imageUrl: string | null; summary: string }
+export interface FindGuideSection {
+  path: string;
+  url: string;
+  title: string;
+  city: string;
+  state: string;
+  category: string;
+  kind: 'shop' | 'place';
+  emoji: string;
+  colors: { background: string; ink: string; end: string };
+  count: number;
+  countLabel: string;
+  intro: string;
+  reviewed: string;
+  addShopUrl: string | null;
+  shops: FindGuideShop[];
+}
 
 /** Game page (design_handoff_find_game_restaurant_retail, part A): one game from ESPN. */
 export type FindGameStatus = 'pre' | 'live' | 'final' | 'postponed';
