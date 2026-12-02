@@ -139,7 +139,7 @@
           <span class="find-footer__prompt">Right find?</span>
           <button type="button" class="find-footer__pill" *ngFor="let rating of feedbackRatings" (click)="sendFeedback(rating.value)">{{ rating.label }}</button>
         </ng-container>
-        <ng-template #entityFeedbackThanks><span class="find-footer__prompt">Thanks for the feedback.</span></ng-template>
+        <ng-template #entityFeedbackThanks><ng-container *ngTemplateOutlet="feedbackAfter; context: { points: 0 }"></ng-container></ng-template>
         <span class="find-footer__meta">{{ entityFooterNote }}</span>
       </footer>
     </ng-container>
@@ -474,7 +474,7 @@
             <span class="find-footer__prompt">Right find?</span>
             <button type="button" class="find-footer__pill" *ngFor="let rating of feedbackRatings" (click)="sendFeedback(rating.value)">{{ rating.label }}</button>
           </ng-container>
-          <ng-template #feedbackThanks><span class="find-footer__prompt">Thanks for the feedback.<ng-container *ngIf="feedbackPoints > 0"> +{{ feedbackPoints }} points</ng-container></span></ng-template>
+          <ng-template #feedbackThanks><ng-container *ngTemplateOutlet="feedbackAfter; context: { points: feedbackPoints }"></ng-container></ng-template>
         </ng-container>
         <button type="button" class="find-footer__points" *ngIf="resultPoints > 0" (click)="setView('awards')">+{{ resultPoints }} points</button>
         <span class="find-footer__meta">
@@ -887,3 +887,13 @@
     </section>
   </div>
 </div>
+
+<!-- After a rating: an optional comment, then thanks (both result footers). -->
+<ng-template #feedbackAfter let-points="points">
+  <form class="find-footer__comment" *ngIf="!feedbackCommentDone; else feedbackDone" (ngSubmit)="sendFeedbackComment()" data-cy="find-feedback-comment">
+    <label class="find-footer__prompt" for="findFeedbackComment">Thanks! Anything missing, or why wasn't it right? <span class="find-footer__optional">(optional)</span></label>
+    <input id="findFeedbackComment" class="find-footer__input" type="text" name="findFeedbackComment" [(ngModel)]="feedbackComment" maxlength="2000" placeholder="Tell us more…" autocomplete="off" />
+    <button type="submit" class="find-footer__pill find-footer__pill--send" [disabled]="!feedbackId">Send</button>
+  </form>
+  <ng-template #feedbackDone><span class="find-footer__prompt">Thanks for the feedback.<ng-container *ngIf="points > 0"> +{{ points }} points</ng-container></span></ng-template>
+</ng-template>

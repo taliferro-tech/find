@@ -301,6 +301,19 @@ describe( 'Find home - buttons and navigation', () => {
     cy.get( '[data-cy="find-company-news"]' ).should( 'not.exist' );
   } );
 
+  it( 'asks for an optional comment after a rating and adds it to that rating', () => {
+    cy.intercept( 'POST', '**/find/feedback', ( req ) => {
+      req.reply( req.body.feedbackId ? { success: true, id: req.body.feedbackId } : { success: true, id: 'Fb123456789012' } );
+    } ).as( 'feedback' );
+    runSearch( 'kitchenaid water filter', entityResponse( 'kitchenaid water filter' ) );
+    cy.contains( '.find-footer__pill', 'Poor' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'include', { rating: 'poor', query: 'kitchenaid water filter' } );
+    cy.get( '[data-cy="find-feedback-comment"]' ).should( 'be.visible' ).find( 'input' ).type( 'The picture disappeared' );
+    cy.get( '[data-cy="find-feedback-comment"] button' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'deep.equal', { feedbackId: 'Fb123456789012', comment: 'The picture disappeared' } );
+    cy.get( '.find-footer' ).should( 'contain', 'Thanks for the feedback.' );
+  } );
+
   it( 'shares a short link to the current result from the Share tab', () => {
     cy.intercept( 'POST', '**/find/share', { success: true, id: 'AbCdEfGhIj', url: 'https://find.16ahead.com/s/AbCdEfGhIj' } ).as( 'createShare' );
     runSearch( 'sushi in seattle', entityResponse( 'sushi in seattle' ) );

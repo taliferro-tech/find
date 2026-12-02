@@ -985,9 +985,15 @@ export class FindExperienceService {
     return this.watchPost( '/find/watches/renew', { id } );
   }
 
-  submitFeedback ( payload: FindFeedbackPayload ): Observable<{ success: boolean; score?: FindScoreAward }> {
+  submitFeedback ( payload: FindFeedbackPayload ): Observable<{ success: boolean; id?: string; score?: FindScoreAward }> {
     const headers = new HttpHeaders().set( 'Authorization', `Bearer ${environment.apiKey}` );
-    return this.postWithLocalFallback<{ success: boolean; score?: FindScoreAward }>( '/find/feedback', { ...payload, deviceId: this.deviceId, timeZone: this.userTimeZone() }, { headers } );
+    return this.postWithLocalFallback<{ success: boolean; id?: string; score?: FindScoreAward }>( '/find/feedback', { ...payload, deviceId: this.deviceId, timeZone: this.userTimeZone() }, { headers } );
+  }
+
+  /** A comment on a rating already sent (no new rating, no points). */
+  addFeedbackComment ( feedbackId: string, comment: string ): Observable<{ success: boolean }> {
+    const headers = new HttpHeaders().set( 'Authorization', `Bearer ${environment.apiKey}` );
+    return this.postWithLocalFallback<{ success: boolean }>( '/find/feedback', { feedbackId, comment }, { headers } );
   }
 
   // --- Find Score. Every call is a POST so the device ID never lands in a URL. ---

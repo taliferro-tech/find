@@ -1534,21 +1534,41 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     return !!this.feedbackSentFor && this.feedbackSentFor === this.feedbackKey;
   }
 
+  // After a rating, an optional comment ("Anything missing?"), as the
+  // feedback widget asked before the result-page redesign. The rating goes on
+  // the tap (points don't wait for typing); the comment is added to it.
+  feedbackId = '';
+  feedbackComment = '';
+  feedbackCommentDone = false;
+
   sendFeedback ( rating: FindFeedbackRating ): void {
     if ( this.feedbackSent ) return;
     this.feedbackSentFor = this.feedbackKey;
+    this.feedbackId = '';
+    this.feedbackComment = '';
+    this.feedbackCommentDone = false;
     this.findExperienceService.submitFeedback( {
       rating,
       query: String( this.result?.query || this.query || '' ).trim() || null,
       queryType: this.result?.queryType || null,
     } ).subscribe( {
       next: ( response ) => {
+        this.feedbackId = response?.id || '';
+        // Nowhere to attach a comment: just say thanks.
+        if ( !this.feedbackId ) this.feedbackCommentDone = true;
         this.feedbackPoints = response?.score?.points || 0;
         const unlock = this.awardsService.applyAward( response?.score );
         if ( unlock && !this.pendingAwardUnlock ) this.pendingAwardUnlock = unlock;
       },
-      error: () => { },
+      error: () => { this.feedbackCommentDone = true; },
     } );
+  }
+
+  sendFeedbackComment (): void {
+    const comment = this.feedbackComment.trim();
+    this.feedbackCommentDone = true;
+    if ( !comment || !this.feedbackId ) return;
+    this.findExperienceService.addFeedbackComment( this.feedbackId, comment ).subscribe( { error: () => { } } );
   }
 
   private get feedbackKey (): string {
