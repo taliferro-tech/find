@@ -2406,6 +2406,8 @@ a.find-tab {
 
 .find-local-offer {
   display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   margin: 14px 0 4px;
