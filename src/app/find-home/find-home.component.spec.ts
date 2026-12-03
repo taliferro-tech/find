@@ -262,6 +262,22 @@ describe('FindHomeComponent', () => {
     expect( component.isImageBroken( url ) ).toBeTrue();
   });
 
+  it('a company read from its own website credits that site, not Wikidata (2026-12-02)', () => {
+    component.entity = { type: 'corporation', label: 'Investment firm', id: 'site:eastseattlepartners.com', name: 'East Seattle Partners', logoUrl: null } as any;
+    expect( component.entityFooterNote ).toBe( "Facts from eastseattlepartners.com, the company's own website" );
+    component.entity = { type: 'corporation', label: 'Venture capital firm', id: 'Q17083173', name: 'New Enterprise Associates', logoUrl: null } as any;
+    expect( component.entityFooterNote ).toContain( 'Wikidata' );
+  });
+
+  it('a logo-sized picture is dropped from the big photo slot (2026-12-02)', () => {
+    const url = 'https://eastseattlepartners.com/wp-content/themes/esp/images/east-seattle-partners.png';
+    const photo = 'https://images.example.com/team.jpg';
+    component.onHeroLoad( { target: { naturalWidth: 1200, naturalHeight: 630 } } as unknown as Event, photo );
+    expect( component.isImageBroken( photo ) ).toBeFalse();
+    component.onHeroLoad( { target: { naturalWidth: 237, naturalHeight: 48 } } as unknown as Event, url );
+    expect( component.isImageBroken( url ) ).toBeTrue();
+  });
+
   it('a web address inside a summary stays on one line (2026-11-01)', () => {
     const summary = 'AETHER Apparel is a brand that offers high-quality clothing and accessories designed for outdoor adventures and everyday wear. Their collections include insulated and non-insulated jackets, mid and base layers, and a variety of apparel for both men and women. You can explore their latest offerings and shop directly on their website at https://aetherapparel.com/. New styles arrive every season.';
     const html = component.formatRichText(summary);

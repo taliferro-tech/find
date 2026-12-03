@@ -1630,6 +1630,19 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     if ( image && image.naturalWidth > 0 && image.naturalWidth <= 2 && image.naturalHeight <= 2 ) this.onImageError( url );
   }
 
+  /**
+   * The big photo slot needs a photo. A logo-sized picture (eastseattlepartners.com's
+   * 237x48 white logo, 2026-12-02) stretched into it is a blur, so it's dropped
+   * and the result shows the thumbnail or text-only layout instead.
+   */
+  onHeroLoad ( event: Event, url: string | null | undefined ): void {
+    const image = event.target as HTMLImageElement | null;
+    const width = image?.naturalWidth || 0;
+    const height = image?.naturalHeight || 0;
+    if ( width > 0 && ( width < 320 || height < 160 || width / Math.max( height, 1 ) > 4 ) ) this.onImageError( url );
+    else this.onImageLoad( event, url );
+  }
+
   /** What a running search is doing, from the backend's own progress messages. */
   get searchStageText (): string {
     if ( this.searchStage === 'checking' && this.checkingPageCount > 0 ) {
@@ -2436,6 +2449,8 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     if ( this.entity?.type === 'game' ) return 'Schedule, scores and stats from ESPN';
     if ( this.entity?.type === 'shop' ) return 'Products and prices from 16Ahead Store';
     if ( this.entity?.type === 'company' || this.entity?.type === 'product' ) return 'Taliferro Tech · first-party listing';
+    // A company Wikidata doesn't know is read from its own website (id "site:<domain>").
+    if ( this.entity?.type === 'corporation' && this.entity.id.startsWith( 'site:' ) ) return `Facts from ${ this.entity.id.slice( 5 ) }, the company's own website`;
     if ( this.entity?.type === 'corporation' ) return 'Facts from Wikidata and the SEC · market data from Yahoo Finance and Nasdaq';
     if ( this.entity?.type === 'item' ) return 'Prices from store pages, which may have changed · scores from the reviewers';
     if ( this.isRegionEntity( this.entity ) ) return 'Facts from Wikidata · weather from Open-Meteo';
