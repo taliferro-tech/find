@@ -2354,14 +2354,20 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
 
     this.cancelAddressShare();
     this.clearEntity();
-    if ( !normalizedContext ) {
-      this.entitySub = this.findExperienceService.detectEntity( query ).subscribe( {
+    // A pill narrows the search, so it doesn't bring back the same card
+    // ("seahawks" + "tickets" shows ticket results). The one exception is a
+    // pill that names what the thing is: "madrona" + "venture capital" is
+    // Madrona the firm, so its company card shows, as if typed in full.
+    {
+      const entityQuery = normalizedContext ? `${query} ${normalizedContext}` : query;
+      this.entitySub = this.findExperienceService.detectEntity( entityQuery ).subscribe( {
         next: ( response ) => {
           const entity = response?.entity ?? null;
           // A kind of card this player hadn't seen before earns a badge.
           const unlock = this.awardsService.applyAward( response?.score );
           if ( unlock && !this.pendingAwardUnlock ) this.pendingAwardUnlock = unlock;
           if ( searchId !== this.searchId || !entity ) return;
+          if ( normalizedContext && entity.type !== 'corporation' && entity.type !== 'company' ) return;
           if ( !this.isBusinessEntity( entity ) ) {
             this.entity = entity;
             return;
