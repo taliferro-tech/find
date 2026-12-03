@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
-import { MarketStripComponent } from './market-strip.component';
+import { MarketStripComponent, namesTheThing } from './market-strip.component';
 
 describe( 'MarketStripComponent', () => {
   let fixture: ComponentFixture<MarketStripComponent>;
@@ -53,6 +53,15 @@ describe( 'MarketStripComponent', () => {
     // http photos are asked for over https; no price, no price line.
     expect( cards[1].querySelector( 'img' )?.getAttribute( 'src' ) ).toBe( 'https://shop.test/heel-2.jpg' );
     expect( cards[1].querySelector( '.market-strip__price' ) ).toBeNull();
+  } ) );
+
+  it( 'leaves out listed shops whose product isn\'t the thing searched for', fakeAsync( () => {
+    const claw = ( n: number ) => listing( n, { title: `Orchid Claw ${ n }` } );
+    const el = search( 'cheap dentures seattle', { items: [], listingItems: [claw( 1 ), claw( 2 )] } );
+    expect( el.querySelector( '.market-strip' ) ).toBeNull();
+    expect( namesTheThing( 'Paraboot Milla Boot in Lisse Noir', 'black boots' ) ).toBeTrue();
+    expect( namesTheThing( 'Orchid Claw in Citrine', 'cheap dentures seattle' ) ).toBeFalse();
+    expect( namesTheThing( 'Anything at all', 'cheap best' ) ).toBeTrue();
   } ) );
 
   it( 'shows nothing when neither has it', fakeAsync( () => {
