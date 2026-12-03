@@ -686,6 +686,8 @@ export interface FindSearchResponse {
     query: string;
   } | null;
   answer?: FindAnswerBlock | null;
+  /** "See denturists near Vancouver, BC": a question that names a place and leads to hiring someone there. Tapping runs `query`. */
+  localOffer?: { service: string; place: string; query: string } | null;
   weather?: FindWeatherResult | null;
   conversion?: FindConversionResult | null;
   instant?: FindInstantAnswer | null;

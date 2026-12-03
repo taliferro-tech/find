@@ -1926,6 +1926,37 @@ describe('FindHomeComponent', () => {
     expect(root().querySelectorAll('.find-question-source img').length).toBe(0);
   }));
 
+  it('a question naming a place offers that place\'s providers; tapping searches them', fakeAsync(() => {
+    const ask = (localOffer: FindSearchResponse['localOffer']) => makeEntityResponse('what do dentures cost in vancouver canada', {
+      queryType: 'question',
+      localOffer,
+      results: [makeResult({ url: 'https://a.com/1', displayUrl: 'a.com' })],
+      answer: { text: 'Between CAD 1,500 and 3,500.', references: [{ title: 'Ref', url: 'https://a.com/1', displayUrl: 'a.com', sourceType: 'publisher' }] },
+    } as Partial<FindSearchResponse>);
+
+    runSearch('what do dentures cost in vancouver canada', ask({ service: 'denturists', place: 'Vancouver, BC', query: 'denturists near Vancouver, BC' }));
+    const offer = root().querySelector<HTMLButtonElement>('[data-cy="find-local-offer"]')!;
+    expect(offer.textContent).toContain('See denturists near Vancouver, BC');
+
+    // No place named, no offer.
+    const withOffer = component.result;
+    component.result = { ...withOffer!, localOffer: null };
+    harness.detectChanges();
+    expect(root().querySelector('[data-cy="find-local-offer"]')).toBeNull();
+    component.result = withOffer;
+    harness.detectChanges();
+    const again = root().querySelector<HTMLButtonElement>('[data-cy="find-local-offer"]')!;
+
+    again.click();
+    tick();
+    const search = http.expectOne(r => r.url.endsWith('/find/search'));
+    expect(JSON.stringify(search.request.body)).toContain('denturists near Vancouver, BC');
+    search.flush(makeLocalResponse('denturists near Vancouver, BC'));
+    tick();
+    drainSummarize();
+    flush();
+  }));
+
   it('formats relative publish times', () => {
     const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
     expect(component.relativeTime(ago(10 * 1000))).toBe('just now');
