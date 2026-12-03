@@ -262,6 +262,22 @@ describe('FindHomeComponent', () => {
     expect( component.isImageBroken( url ) ).toBeTrue();
   });
 
+  it('a company read from its own website credits that site, not Wikidata (2026-12-02)', () => {
+    component.entity = { type: 'corporation', label: 'Investment firm', id: 'site:eastseattlepartners.com', name: 'East Seattle Partners', logoUrl: null } as any;
+    expect( component.entityFooterNote ).toBe( "Facts from eastseattlepartners.com, the company's own website" );
+    component.entity = { type: 'corporation', label: 'Venture capital firm', id: 'Q17083173', name: 'New Enterprise Associates', logoUrl: null } as any;
+    expect( component.entityFooterNote ).toContain( 'Wikidata' );
+  });
+
+  it('a logo-sized picture is dropped from the big photo slot (2026-12-02)', () => {
+    const url = 'https://eastseattlepartners.com/wp-content/themes/esp/images/east-seattle-partners.png';
+    const photo = 'https://images.example.com/team.jpg';
+    component.onHeroLoad( { target: { naturalWidth: 1200, naturalHeight: 630 } } as unknown as Event, photo );
+    expect( component.isImageBroken( photo ) ).toBeFalse();
+    component.onHeroLoad( { target: { naturalWidth: 237, naturalHeight: 48 } } as unknown as Event, url );
+    expect( component.isImageBroken( url ) ).toBeTrue();
+  });
+
   it('a web address inside a summary stays on one line (2026-11-01)', () => {
     const summary = 'AETHER Apparel is a brand that offers high-quality clothing and accessories designed for outdoor adventures and everyday wear. Their collections include insulated and non-insulated jackets, mid and base layers, and a variety of apparel for both men and women. You can explore their latest offerings and shop directly on their website at https://aetherapparel.com/. New styles arrive every season.';
     const html = component.formatRichText(summary);
@@ -621,7 +637,7 @@ describe('FindHomeComponent', () => {
           contacts: [
             { kind: 'call', label: 'Call', value: '(425) 790-9986', url: 'tel:+14257909986' },
             { kind: 'email', label: 'Email', value: 'info@taliferro.tech', url: 'mailto:info@taliferro.tech?subject=Consultation' },
-            { kind: 'directions', label: 'Directions', value: '1424 11th Ave, Seattle', url: 'https://www.google.com/maps/search/?api=1&query=x' },
+            { kind: 'directions', label: 'Directions', value: '400 Broad St, Seattle', url: 'https://www.google.com/maps/search/?api=1&query=x' },
           ],
         },
         tiles: [ { label: 'Founded', value: '2022', sub: 'Seattle, WA' } ],
@@ -693,6 +709,35 @@ describe('FindHomeComponent', () => {
     tick();
     harness.detectChanges();
     drainSummarize();
+  }));
+
+  it('a pill that names what the thing is ("madrona" + "venture capital") brings the company card; other cards stay away', fakeAsync(() => {
+    runSearch('madrona', makeEntityResponse('madrona', { results: [ makeResult({ pills: [ 'venture capital', 'hotel' ] }) ] }));
+    http.expectOne(r => r.url.endsWith('/find/entity')).flush({ entity: null });
+    tick();
+
+    component.onPillClick('venture capital');
+    tick();
+    const ask = http.expectOne(r => r.url.endsWith('/find/entity'));
+    expect(ask.request.body.query).toBe('madrona venture capital');
+    ask.flush({ entity: { type: 'corporation', label: 'Venture capital firm', id: 'site:madrona.com', name: 'Madrona', logoUrl: null } });
+    tick();
+    expect(component.entity?.name).toBe('Madrona');
+    http.expectOne(r => r.url.endsWith('/find/search')).flush(makeEntityResponse('madrona'));
+    tick();
+    drainSummarize();
+
+    component.onPillClick('hotel');
+    tick();
+    const hotel = http.expectOne(r => r.url.endsWith('/find/entity'));
+    expect(hotel.request.body.query).toBe('madrona hotel');
+    hotel.flush({ entity: { type: 'restaurant', label: 'Hotel', id: 'ChIJ1', name: 'Madrona Hotel', logoUrl: null } });
+    tick();
+    expect(component.entity).toBeNull();
+    http.expectOne(r => r.url.endsWith('/find/search')).flush(makeEntityResponse('madrona'));
+    tick();
+    drainSummarize();
+    flush();
   }));
 
   it('shows another company: market cap first, next earnings over its contacts, its videos, products and leaders', fakeAsync(() => {
@@ -1824,6 +1869,92 @@ describe('FindHomeComponent', () => {
     expect(component.currentBusinessHours?.days.length).toBe(7);
     expect(root().querySelector('.find-card-summary')?.textContent).toContain('Chinese and American breakfast and brunch.');
     expect(root().querySelector('.find-ai-summary')?.textContent).toContain("Young's Restaurant closes at 3:00 pm.");
+  }));
+
+  it('fills the Images row from the sources when a top pick has no references', fakeAsync(() => {
+    runSearch('ethiopian cultural dress', makeEntityResponse('ethiopian cultural dress', {
+      results: [
+        makeResult({ url: 'https://ethiopian.store/', displayUrl: 'ethiopian.store', imageUrl: '' }),
+        makeResult({ rank: 2, url: 'https://en.wikipedia.org/wiki/Clothing_in_Ethiopia', displayUrl: 'wikipedia.org', imageUrl: 'https://img.example.com/w.jpg' }),
+        makeResult({ rank: 3, url: 'https://shop.example/kemis', displayUrl: 'shop.example', imageUrl: 'https://img.example.com/k.jpg' }),
+      ],
+    }));
+
+    expect(component.answerImages.map(pic => pic.url)).toEqual(['https://en.wikipedia.org/wiki/Clothing_in_Ethiopia', 'https://shop.example/kemis']);
+    // A plain property, rebuilt only when its inputs change: a new array on
+    // every change check made *ngFor rebuild the tiles and slowed the page.
+    const before = component.answerImages;
+    harness.detectChanges();
+    harness.detectChanges();
+    expect(component.answerImages).toBe(before);
+    // Closed until tapped: nothing downloads before the user asks.
+    expect(root().querySelectorAll('.find-answer-images img').length).toBe(0);
+    const show = root().querySelector<HTMLButtonElement>('.find-answer-images__show')!;
+    expect(show.textContent).toContain('Show images (2)');
+    show.click();
+    harness.detectChanges();
+    expect(root().querySelectorAll('.find-answer-images__item').length).toBe(2);
+  }));
+
+  it('shows the references\' images under the answer, without the hero or Find artwork', fakeAsync(() => {
+    const hero = 'https://img.example.com/hero.jpg';
+    runSearch('what to do with leftover turkey', makeEntityResponse('what to do with leftover turkey', {
+      queryType: 'question',
+      results: [
+        makeResult({ url: 'https://a.com/1', displayUrl: 'a.com', imageUrl: hero }),
+        makeResult({ rank: 2, url: 'https://b.com/2', displayUrl: 'b.com', imageUrl: 'https://img.example.com/b.jpg' }),
+        makeResult({ rank: 3, url: 'https://c.com/3', displayUrl: 'c.com', imageUrl: 'https://find.16ahead.com/fallback/sources/c.png' }),
+        makeResult({ rank: 4, url: 'https://d.com/4', displayUrl: 'd.com', imageUrl: 'https://img.example.com/d.jpg' }),
+        makeResult({ rank: 5, url: 'https://e.com/5', displayUrl: 'e.com', imageUrl: 'https://img.example.com/not-a-reference.jpg' }),
+      ],
+      answer: {
+        text: 'Make turkey pot pie or soup.',
+        imageUrl: hero,
+        references: ['a', 'b', 'c', 'd'].map((x, i) => ({ title: `Ref ${x}`, url: `https://${x}.com/${i + 1}`, displayUrl: `${x}.com`, sourceType: 'publisher' })),
+      },
+    } as Partial<FindSearchResponse>));
+
+    // References first, then the other sources.
+    expect(component.answerImages.map(pic => pic.image)).toEqual(['https://img.example.com/b.jpg', 'https://img.example.com/d.jpg', 'https://img.example.com/not-a-reference.jpg']);
+    root().querySelector<HTMLButtonElement>('.find-answer-images__show')!.click();
+    harness.detectChanges();
+    const items = root().querySelectorAll<HTMLAnchorElement>('.find-answer-images__item');
+    expect(items.length).toBe(3);
+    expect(items[0].getAttribute('href')).toBe('https://b.com/2');
+    expect(items[0].textContent).toContain('b.com');
+    // The reference cards themselves stay text-only.
+    expect(root().querySelectorAll('.find-question-source img').length).toBe(0);
+  }));
+
+  it('a question naming a place offers that place\'s providers; tapping searches them', fakeAsync(() => {
+    const ask = (localOffer: FindSearchResponse['localOffer']) => makeEntityResponse('what do dentures cost in vancouver canada', {
+      queryType: 'question',
+      localOffer,
+      results: [makeResult({ url: 'https://a.com/1', displayUrl: 'a.com' })],
+      answer: { text: 'Between CAD 1,500 and 3,500.', references: [{ title: 'Ref', url: 'https://a.com/1', displayUrl: 'a.com', sourceType: 'publisher' }] },
+    } as Partial<FindSearchResponse>);
+
+    runSearch('what do dentures cost in vancouver canada', ask({ service: 'denturists', place: 'Vancouver, BC', query: 'denturists near Vancouver, BC' }));
+    const offer = root().querySelector<HTMLButtonElement>('[data-cy="find-local-offer"]')!;
+    expect(offer.textContent).toContain('See denturists near Vancouver, BC');
+
+    // No place named, no offer.
+    const withOffer = component.result;
+    component.result = { ...withOffer!, localOffer: null };
+    harness.detectChanges();
+    expect(root().querySelector('[data-cy="find-local-offer"]')).toBeNull();
+    component.result = withOffer;
+    harness.detectChanges();
+    const again = root().querySelector<HTMLButtonElement>('[data-cy="find-local-offer"]')!;
+
+    again.click();
+    tick();
+    const search = http.expectOne(r => r.url.endsWith('/find/search'));
+    expect(JSON.stringify(search.request.body)).toContain('denturists near Vancouver, BC');
+    search.flush(makeLocalResponse('denturists near Vancouver, BC'));
+    tick();
+    drainSummarize();
+    flush();
   }));
 
   it('a nearby shopping search: Store strip for the product, store page for a guide shop, summary about the store', fakeAsync(() => {

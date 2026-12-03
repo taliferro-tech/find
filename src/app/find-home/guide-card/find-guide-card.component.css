@@ -1,0 +1,173 @@
+/* The guide card, on top of find-entity-card.component.css: the guide's
+   intro, then its first shops as rows (photo, name, what they sell). */
+.gc {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 40px 0;
+}
+
+.gc-logo {
+  font-size: 46px;
+  color: #17703a;
+}
+
+.gc-title {
+  overflow-wrap: anywhere;
+}
+
+.gc-loading {
+  height: 260px;
+  border-radius: 20px;
+}
+
+.gc-missing {
+  color: var(--muted);
+}
+
+.gc-missing a {
+  color: var(--accent, #6d5cff);
+  font-weight: 600;
+}
+
+.gc-intro {
+  max-width: 760px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.gc-shops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-shop {
+  display: flex;
+  align-items: stretch;
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gc-shop__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gc-shop__main:hover,
+.gc-shop__site:hover {
+  background: var(--surface2);
+}
+
+.gc-shop__photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  background: var(--surface2);
+  font-size: 28px;
+  overflow: hidden;
+}
+
+.gc-shop__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gc-shop__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gc-shop__name {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.gc-shop__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.gc-shop__site {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .gc {
+    gap: 18px;
+    padding: 24px 16px 0;
+  }
+
+  .gc-shops {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ec-logo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .gc-logo {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gc {
+    gap: 14px;
+    padding-top: 16px;
+  }
+
+  .ec-logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .gc-logo {
+    font-size: 28px;
+  }
+
+  .gc-shop__photo {
+    width: 60px;
+    height: 60px;
+  }
+
+  .gc-shop__site span {
+    display: none;
+  }
+}

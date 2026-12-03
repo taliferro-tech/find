@@ -364,3 +364,40 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* After a rating: the optional comment, in the footer row. */
+.find-footer__comment {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.find-footer__optional {
+  opacity: .7;
+}
+
+.find-footer__input {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--surface2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.find-footer__input:focus {
+  outline: none;
+  border-color: var(--accent, #6d5cff);
+}
+
+.find-footer__pill--send:disabled {
+  opacity: .5;
+  cursor: default;
+}

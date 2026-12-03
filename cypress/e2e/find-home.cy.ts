@@ -10,6 +10,18 @@ function stubSummarize (): void {
   cy.intercept( 'POST', '**/find/summarize', { answer: '' } ).as( 'summarize' );
 }
 
+// The card lookup (/find/entity) and the awards calls (score/profile,
+// score/import) used to reach the live API. The live entity response carries a
+// "new kind of card" badge, whose overlay popped up over the tab bar after
+// runSearch had already dismissed the first award (failed 2026-11-27 evening,
+// passed an hour earlier). No card, and failed awards calls, keep the app on
+// its local awards as it is offline. Tests that need a card stub /find/entity
+// themselves; a later intercept wins.
+beforeEach( () => {
+  cy.intercept( 'POST', '**/find/entity', { entity: null } ).as( 'noEntity' );
+  cy.intercept( 'POST', '**/find/score/**', { statusCode: 503, body: {} } ).as( 'score' );
+} );
+
 function stubSearch ( response: Record<string, unknown> ): void {
   cy.intercept( 'POST', '**/find/search', response ).as( 'search' );
 }
@@ -287,6 +299,40 @@ describe( 'Find home - buttons and navigation', () => {
       .and( 'contain', 'Nvidia ships a new chip' );
     cy.get( '[data-cy="find-company-news-button"]' ).filter( ':visible' ).click();
     cy.get( '[data-cy="find-company-news"]' ).should( 'not.exist' );
+  } );
+
+  it( 'asks for an optional comment after a rating and adds it to that rating', () => {
+    cy.intercept( 'POST', '**/find/feedback', ( req ) => {
+      req.reply( req.body.feedbackId ? { success: true, id: req.body.feedbackId } : { success: true, id: 'Fb123456789012' } );
+    } ).as( 'feedback' );
+    runSearch( 'kitchenaid water filter', entityResponse( 'kitchenaid water filter' ) );
+    cy.contains( '.find-footer__pill', 'Poor' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'include', { rating: 'poor', query: 'kitchenaid water filter' } );
+    cy.get( '[data-cy="find-feedback-comment"]' ).should( 'be.visible' ).find( 'input' ).type( 'The picture disappeared' );
+    cy.get( '[data-cy="find-feedback-comment"] button' ).click();
+    cy.wait( '@feedback' ).its( 'request.body' ).should( 'deep.equal', { feedbackId: 'Fb123456789012', comment: 'The picture disappeared' } );
+    cy.get( '.find-footer' ).should( 'contain', 'Thanks for the feedback.' );
+  } );
+
+  it( 'leads a city and category search with its guide, and a shop searches it in Find', () => {
+    const shop = ( name: string ) => ( { name, city: 'Seattle', domain: `${ name.toLowerCase() }.com`, url: `https://${ name.toLowerCase() }.com`, imageUrl: null, summary: `${ name } sells gifts.` } );
+    cy.intercept( 'POST', '**/find/entity', { entity: { type: 'guide', label: '16Ahead guide', id: '/guides/seattle-wa/gifts', name: 'Independent gift shops in Seattle, Washington', logoUrl: null } } ).as( 'entity' );
+    cy.intercept( 'POST', '**/find/entity/section', ( req ) => {
+      req.reply( req.body.section !== 'guide' ? { data: null } : { data: {
+        path: '/guides/seattle-wa/gifts', url: 'https://find.16ahead.com/guides/seattle-wa/gifts', title: 'Independent gift shops in Seattle, Washington',
+        city: 'Seattle', state: 'Washington', category: 'Gifts', kind: 'shop', emoji: '🎁', colors: { background: '#fde8ef', ink: '#a3264f', end: '#fbd3e1' },
+        count: 8, countLabel: '8 shops', intro: 'Seattle gift shops our team picked.', reviewed: 'November 6, 2026', addShopUrl: 'https://16ahead.store/sell',
+        shops: [ 'Alair', 'Fireworks', 'Kobo', 'Ugly', 'Zoo', 'Glasshouse', 'Milagros', 'Yube' ].map( shop ),
+      } } );
+    } );
+    runSearch( 'gifts seattle', entityResponse( 'gifts seattle' ) );
+    cy.get( '[data-cy="find-entity-card"]' ).should( 'contain', 'Independent gift shops in Seattle, Washington' ).and( 'contain', 'Seattle gift shops our team picked.' );
+    cy.get( '[data-cy="find-guide-shops"] li' ).should( 'have.length', 6 );
+    cy.get( '[data-cy="find-guide-open"]' ).should( 'have.attr', 'href', '/guides/seattle-wa/gifts' ).and( 'contain', '2 more' );
+    cy.get( '[data-cy="find-entity-more"]' ).should( 'contain', 'More results for “gifts seattle”' );
+    stubSearch( entityResponse( 'Fireworks Seattle' ) );
+    cy.get( '[data-cy="find-guide-shops"] li' ).eq( 1 ).find( '.gc-shop__main' ).click();
+    cy.wait( '@search' ).its( 'request.body.query' ).should( 'eq', 'Fireworks Seattle' );
   } );
 
   it( 'shares a short link to the current result from the Share tab', () => {

@@ -86,12 +86,20 @@
         }
       </ng-container>
       <ng-template #wordCard>
-      <ng-container *ngIf="entity.type === 'word'; else teamCard">
+      <ng-container *ngIf="entity.type === 'word'; else guideCard">
         <!-- Loaded when first needed, to keep it out of the first download. -->
         @defer (on immediate) {
           <app-find-word-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()" (search)="searchFromCard($event)"></app-find-word-card>
         }
       </ng-container>
+      <ng-template #guideCard>
+      <!-- A city and category with a published guide ("gifts seattle"): the guide leads, results one tap away. -->
+      <ng-container *ngIf="entity.type === 'guide'; else teamCard">
+        @defer (on immediate) {
+          <app-find-guide-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()" (search)="searchFromCard($event)"></app-find-guide-card>
+        }
+      </ng-container>
+      </ng-template>
       <ng-template #teamCard>
       <ng-container *ngIf="entity.type === 'sports'; else businessCard">
         <app-find-entity-card [entity]="entity" [query]="result?.query || query" [moreCount]="entityMoreCount" (moreResults)="showAllResults()"></app-find-entity-card>
@@ -139,7 +147,7 @@
           <span class="find-footer__prompt">Right find?</span>
           <button type="button" class="find-footer__pill" *ngFor="let rating of feedbackRatings" (click)="sendFeedback(rating.value)">{{ rating.label }}</button>
         </ng-container>
-        <ng-template #entityFeedbackThanks><span class="find-footer__prompt">Thanks for the feedback.</span></ng-template>
+        <ng-template #entityFeedbackThanks><ng-container *ngTemplateOutlet="feedbackAfter; context: { points: 0 }"></ng-container></ng-template>
         <span class="find-footer__meta">{{ entityFooterNote }}</span>
       </footer>
     </ng-container>
@@ -306,7 +314,7 @@
         <ng-template #mediaView>
           <div class="find-media" [ngClass]="'find-media--' + imageState" [class.find-media--headline]="isHeadlineMode" [class.find-media--movie]="isMovieMode">
             <a class="find-media__hero" *ngIf="imageState === 'own'" [attr.href]="currentCard?.url || null" target="_blank" rel="noopener">
-              <img [src]="currentOwnImage" [alt]="isMovieMode ? (movieRatings?.title || '') : currentQuestionTitle" (load)="onImageLoad($event, currentOwnImage)" (error)="onImageError(currentOwnImage)" />
+              <img [src]="currentOwnImage" [alt]="isMovieMode ? (movieRatings?.title || '') : currentQuestionTitle" (load)="onHeroLoad($event, currentOwnImage)" (error)="onImageError(currentOwnImage)" />
             </a>
             <img class="find-media__thumb" *ngIf="imageState === 'fallback'" [src]="currentFallbackImage" alt="" (load)="onImageLoad($event, currentFallbackImage)" (error)="onImageError(currentFallbackImage)" />
             <div class="find-media__content">
@@ -426,6 +434,10 @@
                       <ng-template #plainQuestionTitle>{{ currentQuestionTitle }}</ng-template>
                     </h2>
                     <div class="find-card-summary find-card-summary--answer find-rich-text" [innerHTML]="formatRichText(currentQuestionText)"></div>
+                    <!-- A question naming a place: offer that place's providers. Google is only asked on a tap. -->
+                    <button type="button" class="find-local-offer" data-cy="find-local-offer" *ngIf="isGroundedAnswerSlide && result?.localOffer as offer" (click)="openLocalOffer(offer.query)">
+                      <i class="fa-solid fa-location-dot" aria-hidden="true"></i> See {{ offer.service }} near {{ offer.place }}
+                    </button>
                     <ng-container *ngIf="!isGroundedAnswerSlide"><ng-container *ngTemplateOutlet="aiSummaryBox"></ng-container></ng-container>
                     <ng-container *ngTemplateOutlet="followupBox"></ng-container>
                   </div>
@@ -445,6 +457,22 @@
           </div>
         </ng-template>
       </div>
+      <!-- Images: pictures from the search's own sources (references first). Reference cards stay text-only. -->
+      <section class="find-answer-images" *ngIf="answerImages.length" aria-label="Images">
+        <!-- Closed until tapped: no picture downloads unless the user asks. -->
+        <button type="button" class="find-answer-images__show" *ngIf="!answerImagesShown; else imagesOpen" (click)="showAnswerImages()">
+          <i class="fa-solid fa-image" aria-hidden="true"></i> Show images ({{ answerImages.length }})
+        </button>
+        <ng-template #imagesOpen>
+          <h3 class="find-answer-images__title">Images</h3>
+          <div class="find-answer-images__grid">
+            <a class="find-answer-images__item" *ngFor="let pic of answerImages; trackBy: trackAnswerImage" [href]="pic.url" target="_blank" rel="noopener" [title]="pic.title">
+              <img [src]="pic.image" [alt]="pic.title" loading="lazy" (load)="onImageLoad($event, pic.image)" (error)="onImageError(pic.image)" />
+              <span class="find-answer-images__site">{{ pic.site }}</span>
+            </a>
+          </div>
+        </ng-template>
+      </section>
       <!-- TODD Market's "From local stores": shopping searches only, under the result. -->
       <app-market-strip *ngIf="result?.shoppingIntent === true" [query]="result.productQuery || result.query || query"></app-market-strip>
       <div class="find-lead-vault-cta" *ngIf="isPersonSearch">
@@ -458,7 +486,7 @@
             <span class="find-footer__prompt">Right find?</span>
             <button type="button" class="find-footer__pill" *ngFor="let rating of feedbackRatings" (click)="sendFeedback(rating.value)">{{ rating.label }}</button>
           </ng-container>
-          <ng-template #feedbackThanks><span class="find-footer__prompt">Thanks for the feedback.<ng-container *ngIf="feedbackPoints > 0"> +{{ feedbackPoints }} points</ng-container></span></ng-template>
+          <ng-template #feedbackThanks><ng-container *ngTemplateOutlet="feedbackAfter; context: { points: feedbackPoints }"></ng-container></ng-template>
         </ng-container>
         <button type="button" class="find-footer__points" *ngIf="resultPoints > 0" (click)="setView('awards')">+{{ resultPoints }} points</button>
         <span class="find-footer__meta">
@@ -846,6 +874,11 @@
           <span class="find-tab__label">All</span>
         </button>
       </ng-template>
+      <!-- 16Ahead's own videos (find.16ahead.com/videos, served by the api like /guides). -->
+      <a class="find-tab" href="/videos" aria-label="Videos" data-cy="find-videos-tab">
+        <span class="find-tab__icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
+        <span class="find-tab__label">Videos</span>
+      </a>
       <button type="button" class="find-tab" [class.find-tab--active]="activeView === 'history'" role="tab" aria-label="Search history" (click)="setView('history')">
         <span class="find-tab__icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i><b class="find-tab__badge" *ngIf="changedWatchCount">{{ changedWatchCount }}</b></span>
         <span class="find-tab__label">History</span>
@@ -878,3 +911,13 @@
     </section>
   </div>
 </div>
+
+<!-- After a rating: an optional comment, then thanks (both result footers). -->
+<ng-template #feedbackAfter let-points="points">
+  <form class="find-footer__comment" *ngIf="!feedbackCommentDone; else feedbackDone" (ngSubmit)="sendFeedbackComment()" data-cy="find-feedback-comment">
+    <label class="find-footer__prompt" for="findFeedbackComment">Thanks! Anything missing, or why wasn't it right? <span class="find-footer__optional">(optional)</span></label>
+    <input id="findFeedbackComment" class="find-footer__input" type="text" name="findFeedbackComment" [(ngModel)]="feedbackComment" maxlength="2000" placeholder="Tell us more…" autocomplete="off" />
+    <button type="submit" class="find-footer__pill find-footer__pill--send" [disabled]="!feedbackId">Send</button>
+  </form>
+  <ng-template #feedbackDone><span class="find-footer__prompt">Thanks for the feedback.<ng-container *ngIf="points > 0"> +{{ points }} points</ng-container></span></ng-template>
+</ng-template>

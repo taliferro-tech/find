@@ -23,6 +23,8 @@ export class FindHowToCardComponent implements OnChanges, OnDestroy {
   @Output() moreResults = new EventEmitter<void>();
 
   @ViewChild( 'player' ) player?: ElementRef<HTMLIFrameElement>;
+  /** Our own video (find.16ahead.com/videos), played in place. */
+  @ViewChild( 'ownPlayer' ) ownPlayer?: ElementRef<HTMLVideoElement>;
 
   answer?: FindHowToAnswer | null;
   video?: FindHowToVideoSection | null;
@@ -90,8 +92,14 @@ export class FindHowToCardComponent implements OnChanges, OnDestroy {
     return names.join( ', ' );
   }
 
+  /** The video is ours (find.16ahead.com/videos), not YouTube's. */
+  get own (): boolean {
+    return this.video?.video?.provider === '16ahead';
+  }
+
   /** "More key lime pie videos on YouTube". */
   get moreLabel (): string {
+    if ( this.own ) return this.video?.moreLabel || 'More 16Ahead videos';
     const topic = ( this.answer?.title || this.entity?.name || '' ).toLowerCase();
     return topic ? `More ${ topic } videos on YouTube` : 'More videos on YouTube';
   }
@@ -128,6 +136,16 @@ export class FindHowToCardComponent implements OnChanges, OnDestroy {
     const video = this.video?.video;
     if ( !video ) return;
     this.activeSec = sec || null;
+    if ( video.provider === '16ahead' ) {
+      // Our own file: seek and play the <video> right here.
+      const el = this.ownPlayer?.nativeElement;
+      this.playing = true;
+      if ( el ) {
+        el.currentTime = Math.max( 0, sec );
+        void el.play().catch( () => null );
+      }
+      return;
+    }
     if ( this.playing && this.player?.nativeElement.contentWindow ) {
       this.command( 'seekTo', [ sec, true ] );
       this.command( 'playVideo' );

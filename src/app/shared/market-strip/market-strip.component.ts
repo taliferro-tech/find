@@ -22,6 +22,25 @@ interface ListingItem {
  * shopping searches (the response's shoppingIntent), under the result, and
  * only items with a photo. Uses Market's ranking-only search (no AI call).
  */
+// Words that say how or where to shop, not what for.
+const NOT_THE_THING = new Set( [ 'cheap', 'cheapest', 'best', 'top', 'near', 'me', 'in', 'the', 'a', 'an', 'for', 'buy', 'where', 'to', 'online', 'deal', 'deals', 'sale', 'affordable', 'discount', 'new', 'used', 'good', 'great', 'and', 'of', 'with', 'under', 'low', 'price', 'prices', 'shop', 'shops', 'store', 'stores' ] );
+
+const stems = ( text: string ): string[] => String( text || '' ).toLowerCase().split( /[^a-z0-9]+/ )
+  .filter( ( word ) => word.length >= 3 ).map( ( word ) => word.replace( /(es|s)$/, '' ) );
+
+/**
+ * Whether a listed shop's product is the thing searched for: its name shares
+ * a word with the search ("Ribbon Heel" for "heels"). The listed-shop search
+ * also matches "cheap" or the city, which put hair claws under "cheap
+ * dentures seattle" (2026-12-03).
+ */
+export function namesTheThing ( title: string, query: string ): boolean {
+  const wanted = stems( query ).filter( ( word ) => !NOT_THE_THING.has( word ) );
+  if ( !wanted.length ) return true;
+  const named = stems( title );
+  return wanted.some( ( word ) => named.some( ( got ) => got === word || got.startsWith( word ) ) );
+}
+
 @Component( {
   selector: 'app-market-strip',
   standalone: true,
@@ -105,7 +124,7 @@ export class MarketStripComponent implements OnChanges {
       this.items = withImages.slice( 0, 4 );
       // Listed shops' photos are sometimes http://, which this https page would block.
       this.listings = withImages.length ? [] : ( body.listingItems || [] )
-        .filter( ( i ) => !!i.image && /^https?:\/\//.test( i.url ) )
+        .filter( ( i ) => !!i.image && /^https?:\/\//.test( i.url ) && namesTheThing( i.title, q ) )
         .map( ( i ) => ( { ...i, image: String( i.image ).replace( /^http:\/\//, 'https://' ) } ) )
         .slice( 0, 4 );
     } catch {

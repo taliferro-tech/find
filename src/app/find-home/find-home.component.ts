@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, DoCheck, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -26,6 +26,7 @@ import { FindShopCardComponent } from './shop-card/find-shop-card.component';
 import { FindGameCardComponent } from './game-card/find-game-card.component';
 import { FindPlacePageComponent } from './place-page/find-place-page.component';
 import { FindWordCardComponent } from './word-card/find-word-card.component';
+import { FindGuideCardComponent } from './guide-card/find-guide-card.component';
 import { FindHowToCardComponent } from './howto-card/find-howto-card.component';
 import { FindTeamVideosComponent } from './team-videos/find-team-videos.component';
 import { rememberShareLink } from './share-link';
@@ -76,10 +77,13 @@ function distanceMeters ( from: { latitude: number; longitude: number }, latitud
   return 6371000 * 2 * Math.atan2( Math.sqrt( a ), Math.sqrt( 1 - a ) );
 }
 
+/** One picture in the Images row under a result. */
+interface FindAnswerImage { url: string; image: string; site: string; title: string }
+
 @Component( {
   selector: 'app-find-home',
   standalone: true,
-  imports: [ FindGameCardComponent, FindPlacePageComponent, FindEntityCardComponent, FindBusinessCardComponent, FindShopCardComponent, FindWordCardComponent, FindHowToCardComponent, FindTeamVideosComponent, FindRegionCardComponent, FindMediaCardComponent, FindMusicCardComponent, FindCompanyCardComponent, MarketStripComponent, AlsoFromUsComponent, CommonModule, FormsModule, RouterModule, FindSwipeDirective, PlatformMenuComponent, AwardBadgeComponent, FindWelcomeComponent, FindDailyComponent, FindCrewsComponent],
+  imports: [ FindGameCardComponent, FindPlacePageComponent, FindEntityCardComponent, FindBusinessCardComponent, FindShopCardComponent, FindWordCardComponent, FindGuideCardComponent, FindHowToCardComponent, FindTeamVideosComponent, FindRegionCardComponent, FindMediaCardComponent, FindMusicCardComponent, FindCompanyCardComponent, MarketStripComponent, AlsoFromUsComponent, CommonModule, FormsModule, RouterModule, FindSwipeDirective, PlatformMenuComponent, AwardBadgeComponent, FindWelcomeComponent, FindDailyComponent, FindCrewsComponent],
   templateUrl: './find-home.component.html',
   styleUrls: ['./find-home.component.css', './find-home.grid.css', './find-home.features.css', './find-home.score.css'],
   // The prerendered "/" always contains the home screen, but a `?query=` or
@@ -88,7 +92,7 @@ function distanceMeters ( from: { latitude: number; longitude: number }, latitud
   // stacked and the result sat below the fold. Re-render on the client instead.
   host: { ngSkipHydration: 'true' }
 } )
-export class FindHomeComponent implements OnInit, OnDestroy {
+export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
   query = '';
   activeContext = '';
   isLoading = false;
@@ -412,6 +416,12 @@ export class FindHomeComponent implements OnInit, OnDestroy {
 
   clearFollowup (): void {
     this.followup = null;
+  }
+
+  /** "See denturists near Vancouver, BC": that list is its own search. */
+  openLocalOffer ( searchQuery: string ): void {
+    this.activeContext = '';
+    this.runFollowupSearch( searchQuery );
   }
 
   private runFollowupSearch ( searchQuery: string ): void {
@@ -1539,21 +1549,41 @@ export class FindHomeComponent implements OnInit, OnDestroy {
     return !!this.feedbackSentFor && this.feedbackSentFor === this.feedbackKey;
   }
 
+  // After a rating, an optional comment ("Anything missing?"), as the
+  // feedback widget asked before the result-page redesign. The rating goes on
+  // the tap (points don't wait for typing); the comment is added to it.
+  feedbackId = '';
+  feedbackComment = '';
+  feedbackCommentDone = false;
+
   sendFeedback ( rating: FindFeedbackRating ): void {
     if ( this.feedbackSent ) return;
     this.feedbackSentFor = this.feedbackKey;
+    this.feedbackId = '';
+    this.feedbackComment = '';
+    this.feedbackCommentDone = false;
     this.findExperienceService.submitFeedback( {
       rating,
       query: String( this.result?.query || this.query || '' ).trim() || null,
       queryType: this.result?.queryType || null,
     } ).subscribe( {
       next: ( response ) => {
+        this.feedbackId = response?.id || '';
+        // Nowhere to attach a comment: just say thanks.
+        if ( !this.feedbackId ) this.feedbackCommentDone = true;
         this.feedbackPoints = response?.score?.points || 0;
         const unlock = this.awardsService.applyAward( response?.score );
         if ( unlock && !this.pendingAwardUnlock ) this.pendingAwardUnlock = unlock;
       },
-      error: () => { },
+      error: () => { this.feedbackCommentDone = true; },
     } );
+  }
+
+  sendFeedbackComment (): void {
+    const comment = this.feedbackComment.trim();
+    this.feedbackCommentDone = true;
+    if ( !comment || !this.feedbackId ) return;
+    this.findExperienceService.addFeedbackComment( this.feedbackId, comment ).subscribe( { error: () => { } } );
   }
 
   private get feedbackKey (): string {
@@ -1614,6 +1644,19 @@ export class FindHomeComponent implements OnInit, OnDestroy {
     if ( image && image.naturalWidth > 0 && image.naturalWidth <= 2 && image.naturalHeight <= 2 ) this.onImageError( url );
   }
 
+  /**
+   * The big photo slot needs a photo. A logo-sized picture (eastseattlepartners.com's
+   * 237x48 white logo, 2026-12-02) stretched into it is a blur, so it's dropped
+   * and the result shows the thumbnail or text-only layout instead.
+   */
+  onHeroLoad ( event: Event, url: string | null | undefined ): void {
+    const image = event.target as HTMLImageElement | null;
+    const width = image?.naturalWidth || 0;
+    const height = image?.naturalHeight || 0;
+    if ( width > 0 && ( width < 320 || height < 160 || width / Math.max( height, 1 ) > 4 ) ) this.onImageError( url );
+    else this.onImageLoad( event, url );
+  }
+
   /** What a running search is doing, from the backend's own progress messages. */
   get searchStageText (): string {
     if ( this.searchStage === 'checking' && this.checkingPageCount > 0 ) {
@@ -1636,6 +1679,74 @@ export class FindHomeComponent implements OnInit, OnDestroy {
 
   get questionReferences () {
     return this.result?.answer?.references || [];
+  }
+
+  /**
+   * The Images row under the result (a user asked for image search,
+   * 2026-11-27). Pictures come from the search's own sources, which already
+   * carry their page's image, so this costs no extra request. An answer's
+   * references come first (their cards stay text-only), then the rest of the
+   * sources in rank order: a "top pick" result has no references at all.
+   * Leaves out the hero picture, Find's own artwork (default art and branded
+   * source cards) and broken images. Not shown for cards, places, news,
+   * weather, conversions or instant answers.
+   */
+  answerImages: FindAnswerImage[] = [];
+  private answerImagesKey = '';
+  private answerImagesSource: FindRankedResult[] | null = null;
+
+  /**
+   * Keeps answerImages a plain property for the template. A getter there ran
+   * on every change check and returned a new array each time, so *ngFor
+   * rebuilt the tiles, their images reloaded, and each load ran another
+   * check (the page slowed down, 2026-11-28). This rebuilds the list only
+   * when something it depends on changes.
+   */
+  ngDoCheck (): void {
+    const key = [ this.activeView, this.resultIndex, this.viewingGroundedAnswer, !!this.entity, this.entityDismissed, this.brokenImageUrls.size, this.result?.queryType, this.result?.rssBacked, this.result?.answer?.imageUrl ].join( '|' );
+    if ( key === this.answerImagesKey && this.allResults === this.answerImagesSource ) return;
+    this.answerImagesKey = key;
+    this.answerImagesSource = this.allResults;
+    this.answerImages = this.buildAnswerImages();
+  }
+
+  trackAnswerImage ( _index: number, picture: FindAnswerImage ): string {
+    return picture.image;
+  }
+
+  private buildAnswerImages (): FindAnswerImage[] {
+    if ( this.activeView !== 'result' || this.showEntityCard || this.isSingleResultMode || this.isLocalMode || this.isHeadlineMode ) return [];
+    const normalize = ( url: string ) => String( url || '' ).trim().replace( /\/+$/, '' );
+    const byUrl = new Map<string, FindRankedResult>();
+    for ( const item of this.allResults ) {
+      if ( item?.url ) byUrl.set( normalize( item.url ), item );
+    }
+    const referenceItems = this.isGroundedAnswerSlide ?
+      this.questionReferences.map( ref => byUrl.get( normalize( ref.url ) ) ).filter( ( item ): item is FindRankedResult => !!item ) :
+      [];
+    const seen = new Set<string>( [ this.currentOwnImage ].filter( Boolean ) );
+    const images: FindAnswerImage[] = [];
+    for ( const item of [ ...referenceItems, ...this.allResults ] ) {
+      if ( images.length >= FindHomeComponent.MAX_ANSWER_IMAGES ) break;
+      const image = String( item.imageUrl || '' ).trim();
+      if ( !this.isUsableImage( image ) || this.isFindFallbackUrl( image ) || seen.has( image ) ) continue;
+      seen.add( image );
+      images.push( { url: item.url, image, site: item.displayUrl || '', title: item.title || '' } );
+    }
+    return images;
+  }
+
+  private static readonly MAX_ANSWER_IMAGES = 8;
+
+  /**
+   * The Images row stays closed until the user taps "Show images", so no
+   * picture is downloaded unless asked for (Ty, 2026-11-28: don't slow the
+   * page down). Each new search starts closed again.
+   */
+  answerImagesShown = false;
+
+  showAnswerImages (): void {
+    this.answerImagesShown = true;
   }
 
   get isGroundedAnswerSlide (): boolean {
@@ -2268,14 +2379,20 @@ export class FindHomeComponent implements OnInit, OnDestroy {
 
     this.cancelAddressShare();
     this.clearEntity();
-    if ( !normalizedContext ) {
-      this.entitySub = this.findExperienceService.detectEntity( query ).subscribe( {
+    // A pill narrows the search, so it doesn't bring back the same card
+    // ("seahawks" + "tickets" shows ticket results). The one exception is a
+    // pill that names what the thing is: "madrona" + "venture capital" is
+    // Madrona the firm, so its company card shows, as if typed in full.
+    {
+      const entityQuery = normalizedContext ? `${query} ${normalizedContext}` : query;
+      this.entitySub = this.findExperienceService.detectEntity( entityQuery ).subscribe( {
         next: ( response ) => {
           const entity = response?.entity ?? null;
           // A kind of card this player hadn't seen before earns a badge.
           const unlock = this.awardsService.applyAward( response?.score );
           if ( unlock && !this.pendingAwardUnlock ) this.pendingAwardUnlock = unlock;
           if ( searchId !== this.searchId || !entity ) return;
+          if ( normalizedContext && entity.type !== 'corporation' && entity.type !== 'company' ) return;
           if ( !this.isBusinessEntity( entity ) ) {
             this.entity = entity;
             return;
@@ -2358,10 +2475,13 @@ export class FindHomeComponent implements OnInit, OnDestroy {
 
   get entityFooterNote (): string {
     if ( this.entity?.type === 'word' ) return 'Definitions from Wiktionary · CC BY-SA';
+    if ( this.entity?.type === 'guide' ) return 'A 16Ahead guide to independent shops · reviewed by our team';
     if ( this.entity?.type === 'sports' ) return 'Scores and stats from ESPN';
     if ( this.entity?.type === 'game' ) return 'Schedule, scores and stats from ESPN';
     if ( this.entity?.type === 'shop' ) return 'Products and prices from 16Ahead Store';
     if ( this.entity?.type === 'company' || this.entity?.type === 'product' ) return 'Taliferro Tech · first-party listing';
+    // A company Wikidata doesn't know is read from its own website (id "site:<domain>").
+    if ( this.entity?.type === 'corporation' && this.entity.id.startsWith( 'site:' ) ) return `Facts from ${ this.entity.id.slice( 5 ) }, the company's own website`;
     if ( this.entity?.type === 'corporation' ) return 'Facts from Wikidata and the SEC · market data from Yahoo Finance and Nasdaq';
     if ( this.entity?.type === 'item' ) return 'Prices from store pages, which may have changed · scores from the reviewers';
     if ( this.isRegionEntity( this.entity ) ) return 'Facts from Wikidata · weather from Open-Meteo';
@@ -2501,6 +2621,7 @@ export class FindHomeComponent implements OnInit, OnDestroy {
     this.saveToHistory( query );
     // Find Score: the backend's points when it scored the search, else the
     // old on-device count.
+    this.answerImagesShown = false;
     this.resultAward = response?.score || null;
     this.dailyService.noteSearch( response?.daily );
     const newlyUnlocked = response?.score ? this.awardsService.applyAward( response.score ) : this.awardsService.recordSearch();
