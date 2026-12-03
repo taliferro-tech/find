@@ -1,6 +1,6 @@
 {
   "name": "find",
-  "version": "2026.12.2-build.4",
+  "version": "2026.12.3-build.1",
   "scripts": {
     "auth:ui": "npx google-artifactregistry-auth",
     "ng": "ng",
@@ -62,5 +62,5 @@
     "lmdb@3.2.6": true,
     "msgpackr-extract@3.0.4": true
   },
-  "commit": "58f0a24"
+  "commit": "5e45324"
 }
