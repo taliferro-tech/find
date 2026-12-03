@@ -416,6 +416,12 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
     this.followup = null;
   }
 
+  /** "See denturists near Vancouver, BC": that list is its own search. */
+  openLocalOffer ( searchQuery: string ): void {
+    this.activeContext = '';
+    this.runFollowupSearch( searchQuery );
+  }
+
   private runFollowupSearch ( searchQuery: string ): void {
     this.followup = null;
     this.query = searchQuery;

@@ -434,6 +434,10 @@
                       <ng-template #plainQuestionTitle>{{ currentQuestionTitle }}</ng-template>
                     </h2>
                     <div class="find-card-summary find-card-summary--answer find-rich-text" [innerHTML]="formatRichText(currentQuestionText)"></div>
+                    <!-- A question naming a place: offer that place's providers. Google is only asked on a tap. -->
+                    <button type="button" class="find-local-offer" data-cy="find-local-offer" *ngIf="isGroundedAnswerSlide && result?.localOffer as offer" (click)="openLocalOffer(offer.query)">
+                      <i class="fa-solid fa-location-dot" aria-hidden="true"></i> See {{ offer.service }} near {{ offer.place }}
+                    </button>
                     <ng-container *ngIf="!isGroundedAnswerSlide"><ng-container *ngTemplateOutlet="aiSummaryBox"></ng-container></ng-container>
                     <ng-container *ngTemplateOutlet="followupBox"></ng-container>
                   </div>
