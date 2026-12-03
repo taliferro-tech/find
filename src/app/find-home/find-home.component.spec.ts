@@ -711,6 +711,35 @@ describe('FindHomeComponent', () => {
     drainSummarize();
   }));
 
+  it('a pill that names what the thing is ("madrona" + "venture capital") brings the company card; other cards stay away', fakeAsync(() => {
+    runSearch('madrona', makeEntityResponse('madrona', { results: [ makeResult({ pills: [ 'venture capital', 'hotel' ] }) ] }));
+    http.expectOne(r => r.url.endsWith('/find/entity')).flush({ entity: null });
+    tick();
+
+    component.onPillClick('venture capital');
+    tick();
+    const ask = http.expectOne(r => r.url.endsWith('/find/entity'));
+    expect(ask.request.body.query).toBe('madrona venture capital');
+    ask.flush({ entity: { type: 'corporation', label: 'Venture capital firm', id: 'site:madrona.com', name: 'Madrona', logoUrl: null } });
+    tick();
+    expect(component.entity?.name).toBe('Madrona');
+    http.expectOne(r => r.url.endsWith('/find/search')).flush(makeEntityResponse('madrona'));
+    tick();
+    drainSummarize();
+
+    component.onPillClick('hotel');
+    tick();
+    const hotel = http.expectOne(r => r.url.endsWith('/find/entity'));
+    expect(hotel.request.body.query).toBe('madrona hotel');
+    hotel.flush({ entity: { type: 'restaurant', label: 'Hotel', id: 'ChIJ1', name: 'Madrona Hotel', logoUrl: null } });
+    tick();
+    expect(component.entity).toBeNull();
+    http.expectOne(r => r.url.endsWith('/find/search')).flush(makeEntityResponse('madrona'));
+    tick();
+    drainSummarize();
+    flush();
+  }));
+
   it('shows another company: market cap first, next earnings over its contacts, its videos, products and leaders', fakeAsync(() => {
     component.query = 'apple';
     harness.detectChanges();
