@@ -130,7 +130,24 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
   // grid view reveals past the first 10, via gridCards/gridVisibleCount.
   allResults: FindRankedResult[] = [];
   gridVisibleCount = 10;
-  currentCard: FindRankedResult | null = null;
+  // An accessor so every place that changes the current card also updates
+  // placeEntity (it's assigned in several places).
+  private currentCardValue: FindRankedResult | null = null;
+  get currentCard (): FindRankedResult | null {
+    return this.currentCardValue;
+  }
+  set currentCard ( card: FindRankedResult | null ) {
+    this.currentCardValue = card;
+    this.placeEntity = this.placeEntityFor( card, this.placeEntity );
+  }
+  /**
+   * A restaurant from a "near me" list opens its full page (photos, popular
+   * dishes, menu, reviews) for that exact place (Ty, 2026-12-03: the list
+   * opened a plain card with no pictures). Null for everything else.
+   */
+  placeEntity: FindEntity | null = null;
+  /** The searcher's position, for the restaurant page's distance. */
+  placePosition: { latitude: number; longitude: number } | null = null;
   conversionAmount = 0;
   conversionAmountText = '0';
   conversionOutputAmount: number | null = null;
@@ -219,6 +236,8 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
   /** Changed watches stay highlighted for the visit they were first seen on. */
   highlightedWatchIds = new Set<string>();
   private readonly OPEN_NOW_PATTERN = /\b(?:open\s+(?:right\s+)?now|currently\s+open)\b/i;
+  // "Where should we go eat?" is a restaurants-near-me search (same rule as the backend's placesSearch.service).
+  private readonly EAT_OUT_PATTERN = /^(?:so\s+|ok(?:ay)?\s+|hey\s+)?(?:where\s+(?:should|can|could|do|shall|would)\s+(?:i|we|you)\s+(?:go\s+(?:to\s+)?)?(?:eat|grab\s+(?:a\s+bite|food|something)|get\s+(?:food|something\s+to\s+eat))|where\s+to\s+(?:go\s+)?eat|(?:what'?s|what\s+is|any)\s+(?:a\s+)?(?:good\s+)?(?:place|spot|somewhere)s?\s+to\s+eat|(?:good\s+)?(?:places?|spots?|somewhere)\s+to\s+eat|i'?m\s+(?:so\s+)?hungry|what\s+should\s+(?:i|we)\s+(?:eat|have)\s+for\s+(?:breakfast|brunch|lunch|dinner))(?:\s+(?:for\s+)?(?:breakfast|brunch|lunch|dinner))?(?:\s+(?:today|tonight|now|right\s+now))?\s*[?.!]*$/i;
   private readonly NEAR_ME_PATTERN = /\b(?:near me|nearby|near here|close(?:st)? to me|close by|around here|by me|in my area|in my neighborhood|in my zip\s*code|in my zipcode|in my zip)\b/i;
   private readonly LOCATIONLESS_WEATHER_PATTERN = /^(?:(?:what'?s|what is|how'?s|how is|the)\s+)?(?:weather|forecast|temperature)(?:\s+(?:like|today|tomorrow|tonight|right now|currently|this week|this weekend|now))?[?.!]*$/i;
 
@@ -879,6 +898,16 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
   /** "Why this result" line for the current card. */
   get currentReasons (): string[] {
     return this.currentCard?.reasons || [];
+  }
+
+  private placeEntityFor ( card: FindRankedResult | null, previous: FindEntity | null ): FindEntity | null {
+    if ( card?.entityType !== 'restaurant' || !card.placeId ) return null;
+    const id = `place:${ card.placeId }`;
+    // Same place: keep the same object so the page doesn't reload.
+    if ( previous?.id === id ) return previous;
+    this.placePosition = this.lastKnownPosition;
+    const website = /google\.com\/maps/i.test( card.url || '' ) ? '' : card.url || '';
+    return { type: 'restaurant', label: card.summary || 'Restaurant', id, name: card.title, logoUrl: null, website };
   }
 
   get isLocalMode (): boolean {
@@ -2644,7 +2673,7 @@ export class FindHomeComponent implements OnInit, DoCheck, OnDestroy {
   // blocking — the backend falls back to normal search if location is absent and the
   // search falls through to a normal result.
   private resolveCoordinatesForQuery ( query: string ): Promise<{ latitude: number; longitude: number } | null> {
-    if ( !this.useLocationEverywhere && !this.NEAR_ME_PATTERN.test( query ) && !this.LOCATIONLESS_WEATHER_PATTERN.test( query ) ) return Promise.resolve( null );
+    if ( !this.useLocationEverywhere && !this.NEAR_ME_PATTERN.test( query ) && !this.EAT_OUT_PATTERN.test( query.trim() ) && !this.LOCATIONLESS_WEATHER_PATTERN.test( query ) ) return Promise.resolve( null );
     return this.requestPosition();
   }
 

@@ -2076,6 +2076,23 @@ describe('FindHomeComponent', () => {
     expect(component.currentActions.map(a => a.shortLabel)).toEqual(['Go', 'Site', 'Copy', 'Save']);
   }));
 
+  it('opens a restaurant from a near-me list as its full page, for that exact place', fakeAsync(() => {
+    runSearch('restaurants near me', makeEntityResponse('restaurants near me', {
+      queryType: 'local',
+      results: [
+        makeResult({ title: "Young's Restaurant", summary: 'Diner', url: 'https://youngsrestaurantwhitecenter.com/', placeId: 'ChIJyoungs0001', entityType: 'restaurant' }),
+        makeResult({ title: 'Tool Shed', summary: 'Hardware store', placeId: 'ChIJtoolshed01', entityType: 'store' }),
+      ],
+    }));
+
+    expect(component.placeEntity).toEqual(jasmine.objectContaining({ type: 'restaurant', id: 'place:ChIJyoungs0001', name: "Young's Restaurant", label: 'Diner', website: 'https://youngsrestaurantwhitecenter.com/' }));
+    const first = component.placeEntity;
+    component.currentCard = component.allCards[0];
+    expect(component.placeEntity).toBe(first);
+    component.currentCard = component.allCards[1];
+    expect(component.placeEntity).toBeNull();
+  }));
+
   it('does not mistake a numbered list title for an address', fakeAsync(() => {
     runSearch('best pho', makeEntityResponse('best pho', {
       results: [makeResult({ title: '10 Best Pho Spots - Seattle, WA - The Infatuation' })],

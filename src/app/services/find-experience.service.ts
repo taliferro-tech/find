@@ -70,6 +70,10 @@ export interface FindRankedResult {
   entityId?: string;
   entityName?: string;
   logoUrl?: string;
+  // A place from a "near me" list: its Google place id and what kind of
+  // place it is, so a restaurant opens its full page (photos, dishes, reviews).
+  placeId?: string;
+  entityType?: 'restaurant' | 'store' | 'service';
   hours?: FindBusinessHours;
   address?: string;
   phone?: string;
